@@ -126,7 +126,7 @@ CREATED=0
 echo "=== Creating secrets in $NAMESPACE (CRED_SOURCE=$CRED_SOURCE) ==="
 
 need AWS_ACCESS_KEY AWS_ACCESS_SECRET && apply_secret sed \
-  -e "s/\$AWS_ACCESS_KEY_ID/${AWS_ACCESS_KEY}/" -e "s/\$AWS_SECRET_ACCESS_KEY/${AWS_ACCESS_SECRET}/" \
+  -e "s|\$AWS_ACCESS_KEY_ID|${AWS_ACCESS_KEY}|" -e "s|\$AWS_SECRET_ACCESS_KEY|${AWS_ACCESS_SECRET}|" \
   "$SECRETS_DIR/aws.yaml"
 
 need GITHUB_TOKEN && apply_secret sed -e "s|\$GITHUB_TOKEN|${GITHUB_TOKEN}|" "$SECRETS_DIR/github.yaml"
@@ -136,28 +136,28 @@ need_any PAC_GITHUB_TOKEN PAC_GITHUB_ORG PAC_GITHUB_WEBHOOK_TOKEN && apply_secre
   -e "s|\$PAC_GITHUB_WEBHOOK_TOKEN|${PAC_GITHUB_WEBHOOK_TOKEN:-}|" "$SECRETS_DIR/pac-github-token.yaml"
 
 need_any GITLAB_TOKEN GITLAB_GROUP_NAMESPACE GITLAB_PROJECT_ID GITLAB_WEBHOOK_TOKEN && apply_secret sed \
-  -e "s/\$GITLAB_TOKEN/${GITLAB_TOKEN:-}/" -e "s/\$GITLAB_GROUP_NAMESPACE/${GITLAB_GROUP_NAMESPACE:-}/" \
-  -e "s/\$GITLAB_PROJECT_ID/${GITLAB_PROJECT_ID:-}/" -e "s/\$GITLAB_WEBHOOK_TOKEN/${GITLAB_WEBHOOK_TOKEN:-}/" \
+  -e "s|\$GITLAB_TOKEN|${GITLAB_TOKEN:-}|" -e "s|\$GITLAB_GROUP_NAMESPACE|${GITLAB_GROUP_NAMESPACE:-}|" \
+  -e "s|\$GITLAB_PROJECT_ID|${GITLAB_PROJECT_ID:-}|" -e "s|\$GITLAB_WEBHOOK_TOKEN|${GITLAB_WEBHOOK_TOKEN:-}|" \
   "$SECRETS_DIR/pac-gitlab.yaml"
 
 need ssh_privatekey && apply_secret sed \
-  -e "s/\$ENCODED_GITLAB_SSH_PRIVATE_KEY/$(echo -n "$ssh_privatekey" | b64)/" \
+  -e "s|\$ENCODED_GITLAB_SSH_PRIVATE_KEY|$(echo -n "$ssh_privatekey" | b64)|" \
   "$SECRETS_DIR/gitlab-ssh-private-key.yaml"
 
 need_any ENCODED_GITHUB_APP_ID ENCODED_GITHUB_APP_PRIVATE_KEY ENCODED_GITHUB_WEBHOOK_SECRET && apply_secret sed \
-  -e "s/\$ENCODED_GITHUB_APP_PRIVATE_KEY/${ENCODED_GITHUB_APP_PRIVATE_KEY:-}/" \
-  -e "s/\$ENCODED_GITHUB_WEBHOOK_SECRET/${ENCODED_GITHUB_WEBHOOK_SECRET:-}/" \
-  -e "s/\$ENCODED_GITHUB_APP_ID/${ENCODED_GITHUB_APP_ID:-}/" "$SECRETS_DIR/pac-github.yaml"
+  -e "s|\$ENCODED_GITHUB_APP_PRIVATE_KEY|${ENCODED_GITHUB_APP_PRIVATE_KEY:-}|" \
+  -e "s|\$ENCODED_GITHUB_WEBHOOK_SECRET|${ENCODED_GITHUB_WEBHOOK_SECRET:-}|" \
+  -e "s|\$ENCODED_GITHUB_APP_ID|${ENCODED_GITHUB_APP_ID:-}|" "$SECRETS_DIR/pac-github.yaml"
 
 need_any BREW_USER BREW_PASS QUAY_USER QUAY_PASS QUAY_API_TOKEN && apply_secret sed \
-  -e "s/\$BREW_USER/${BREW_USER:-}/" -e "s/\$BREW_PASS/${BREW_PASS:-}/" \
-  -e "s/\$QUAY_USER/${QUAY_USER:-}/" -e "s/\$QUAY_PASS/${QUAY_PASS:-}/" \
-  -e "s/\$QUAY_API_TOKEN/${QUAY_API_TOKEN:-}/" "$SECRETS_DIR/p12n.yaml"
+  -e "s|\$BREW_USER|${BREW_USER:-}|" -e "s|\$BREW_PASS|${BREW_PASS:-}|" \
+  -e "s|\$QUAY_USER|${QUAY_USER:-}|" -e "s|\$QUAY_PASS|${QUAY_PASS:-}|" \
+  -e "s|\$QUAY_API_TOKEN|${QUAY_API_TOKEN:-}|" "$SECRETS_DIR/p12n.yaml"
 
 if need QUAY_USER QUAY_PASS; then
   QUAY_AUTH=$(echo -n "${QUAY_USER}:${QUAY_PASS}" | b64)
-  apply_secret sed -e "s/\$QUAY_AUTH/${QUAY_AUTH}/" "$SECRETS_DIR/quay-io-dockerconfig.yaml"
-  apply_secret sed -e "s/\$QUAY_USER/${QUAY_USER}/" -e "s/\$QUAY_PASS/${QUAY_PASS}/" \
+  apply_secret sed -e "s|\$QUAY_AUTH|${QUAY_AUTH}|" "$SECRETS_DIR/quay-io-dockerconfig.yaml"
+  apply_secret sed -e "s|\$QUAY_USER|${QUAY_USER}|" -e "s|\$QUAY_PASS|${QUAY_PASS}|" \
     "$SECRETS_DIR/skopeo-copy-quay-creds.yaml"
 fi
 
@@ -166,8 +166,8 @@ need MAC_HOSTNAME MAC_USERNAME MAC_PASSWORD && apply_secret sed \
   -e "s|\$MAC_PASSWORD|${MAC_PASSWORD}|" "$SECRETS_DIR/mac-mini.yaml"
 
 need POLARION_USERNAME POLARION_PASSWORD POLARION_PROJECT && apply_secret sed \
-  -e "s/\$POLARION_USERNAME/${POLARION_USERNAME}/" -e "s/\$POLARION_PASSWORD/${POLARION_PASSWORD}/" \
-  -e "s/\$POLARION_PROJECT/${POLARION_PROJECT}/" "$SECRETS_DIR/polarion.yaml"
+  -e "s|\$POLARION_USERNAME|${POLARION_USERNAME}|" -e "s|\$POLARION_PASSWORD|${POLARION_PASSWORD}|" \
+  -e "s|\$POLARION_PROJECT|${POLARION_PROJECT}|" "$SECRETS_DIR/polarion.yaml"
 
 need RP_URL RP_PROJECT RP_ROBOT_UUID && apply_secret sed \
   -e "s|\$RP_URL|${RP_URL}|" -e "s|\$RP_ROBOT_UUID|${RP_ROBOT_UUID}|" \
