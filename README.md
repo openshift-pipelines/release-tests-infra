@@ -79,7 +79,8 @@ Each suite maps to a ginkgo test directory and label filter:
 | TEST_SUITES value | Ginkgo Dir | Label Filter |
 |-------------------|------------|-------------|
 | release-tests-versions | `tests/versions/` | `e2e` |
-| release-tests-pipelines | `tests/pipelines/` | `e2e` |
+| release-tests-pipelines-non-admin | `tests/pipelines/` | `e2e && !admin` |
+| release-tests-pipelines-admin | `tests/pipelines/` | `e2e && admin` |
 | release-tests-triggers | `tests/triggers/` | `e2e && !tls` |
 | release-tests-triggers-tls | `tests/triggers/` | `tls && e2e` |
 | release-tests-chains | `tests/chains/` | `e2e` |

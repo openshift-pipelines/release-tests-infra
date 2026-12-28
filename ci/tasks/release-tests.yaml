@@ -499,6 +499,19 @@ spec:
             specs/operator/tekton-pruner.spec)          tags="${tags} && tekton-pruner" ;;
           esac
 
+          # Inject suite-specific label for the pipelines admin/non-admin split that
+          # shares tests/pipelines/ and specs/pipelines/ — distinguished by RUN_AS
+          # rather than a separate SPECS value, since specs/pipelines/ must stay a
+          # real Gauge path.
+          case "$(params.SPECS)" in
+            specs/pipelines/)
+              case "$(params.RUN_AS)" in
+                admin)     tags="${tags} && admin" ;;
+                non-admin) tags="${tags} && !admin" ;;
+              esac
+              ;;
+          esac
+
           # Inject suite-specific label for ecosystem sub-suites that share tests/ecosystem/
           case "$(params.SPECS)" in
             specs/ecosystem/ecosystem-s2i.spec)         tags="${tags} && s2i" ;;

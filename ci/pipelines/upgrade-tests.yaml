@@ -55,7 +55,8 @@ spec:
       - release-tests-pre-upgrade
       - release-tests-post-upgrade
       - release-tests-versions
-      - release-tests-pipelines
+      - release-tests-pipelines-non-admin
+      - release-tests-pipelines-admin
       - release-tests-triggers
       - release-tests-triggers-tls
       - release-tests-chains
@@ -676,7 +677,7 @@ spec:
       workspace: data
       subPath: results
 
-  - name: release-tests-pipelines
+  - name: release-tests-pipelines-non-admin
     onError: continue
     params:
       - name: CLUSTER_NAME
@@ -705,7 +706,53 @@ spec:
       name: release-tests
     timeout: 30m
     when:
-      - input: release-tests-pipelines
+      - input: release-tests-pipelines-non-admin
+        operator: in
+        values: ["$(params.TEST_SUITES[*])"]
+    workspaces:
+    - name: release-tests-git
+      workspace: data
+      subPath: release-tests-git
+    - name: release-tests-ginkgo-git
+      workspace: data
+      subPath: release-tests-ginkgo-git
+    - name: gomod-cache
+      workspace: data
+      subPath: gomod-cache
+    - name: results
+      workspace: data
+      subPath: results
+
+  - name: release-tests-pipelines-admin
+    onError: continue
+    params:
+      - name: CLUSTER_NAME
+        value: $(tasks.provision-cluster.results.cluster-name)
+      - name: IMAGE
+        value: $(params.IMAGE)
+      - name: TKN_DOWNLOAD_URL
+        value: $(params.TKN_DOWNLOAD_URL)
+      - name: OSP_VERSION
+        value: $(params.UPGRADE_VERSION)
+      - name: GIT_RELEASE_TESTS_BRANCH
+        value: $(params.GIT_RELEASE_TESTS_BRANCH)
+      - name: GIT_RELEASE_TESTS_GINKGO_BRANCH
+        value: $(params.GIT_RELEASE_TESTS_GINKGO_BRANCH)
+      - name: TEST_FRAMEWORK
+        value: $(params.TEST_FRAMEWORK)
+      - name: RUN_AS
+        value: "admin"
+      - name: SPECS
+        value: "specs/pipelines/"
+      - name: TAGS
+        value: $(params.TAGS)
+    runAfter:
+      - update-pipelines-operator
+    taskRef:
+      name: release-tests
+    timeout: 30m
+    when:
+      - input: release-tests-pipelines-admin
         operator: in
         values: ["$(params.TEST_SUITES[*])"]
     workspaces:
@@ -1119,7 +1166,8 @@ spec:
     runAfter:
       - release-tests-post-upgrade
       - release-tests-versions
-      - release-tests-pipelines
+      - release-tests-pipelines-non-admin
+      - release-tests-pipelines-admin
       - release-tests-triggers
       - release-tests-triggers-tls
       - release-tests-chains
@@ -1301,7 +1349,7 @@ spec:
     runAfter:
       - release-tests-post-upgrade
       - release-tests-versions
-      - release-tests-pipelines
+      - release-tests-pipelines-non-admin
       - release-tests-triggers
       - release-tests-triggers-tls
       - release-tests-chains
@@ -1312,6 +1360,7 @@ spec:
       - release-tests-addon
       - release-tests-auto-prune
       - release-tests-tekton-pruner
+      - release-tests-pipelines-admin
       - release-tests-manual-approval
       - release-tests-ecosystem
     taskRef:
