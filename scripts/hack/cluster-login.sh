@@ -1,5 +1,17 @@
 #!/usr/bin/env bash
 
+# UI env aliases (env.acceptance-ui.template): map API_URL / CONSOLE_* onto the
+# APISERVER / kubeadmin fields used by create-secrets / oc login.
+if [[ -z "${APISERVER:-}" && -n "${API_URL:-}" ]]; then
+  export APISERVER="$API_URL"
+fi
+if [[ -z "${KUBEADMIN_PASSWORD:-}" && -n "${CONSOLE_PASSWORD:-}" ]]; then
+  export KUBEADMIN_PASSWORD="$CONSOLE_PASSWORD"
+fi
+if [[ -z "${KUBEADMIN_USER:-}" && -n "${CONSOLE_USERNAME:-}" ]]; then
+  export KUBEADMIN_USER="$CONSOLE_USERNAME"
+fi
+
 is_existing_cluster() {
   case "$(printf '%s' "${INSTALLER:-none}" | tr '[:upper:]' '[:lower:]')" in
     none|cluster-platforms|cluster-platform|cp) return 0 ;; *) return 1 ;; esac
@@ -88,4 +100,68 @@ cluster_secret_exists() {
   local secret ns="${1:-${NAMESPACE:-pipelines-ci}}"
   secret="$(cluster_secret_name)" || return 1
   oc get secret "$secret" -n "$ns" &>/dev/null
+}
+
+# Decode a key from cluster-${CLUSTER_NAME} (empty string if missing).
+cluster_secret_get() {
+  local key=$1 ns="${2:-${NAMESPACE:-pipelines-ci}}" secret
+  secret="$(cluster_secret_name)" || return 1
+  oc get secret "$secret" -n "$ns" \
+    -o go-template="{{index .data \"${key}\" | base64decode}}" 2>/dev/null || true
+}
+
+# UI existing-cluster path: refuse a stale secret that points at another cluster / provisioned installer.
+# Set FORCE_CLUSTER_SECRET=true to delete and recreate from the current env via create-secrets.sh.
+validate_ui_cluster_secret() {
+  local ns="${1:-${NAMESPACE:-pipelines-ci}}"
+  local secret want_api got_api got_installer force
+  secret="$(cluster_secret_name)" || {
+    echo "ERROR: CLUSTER_NAME required" >&2
+    return 1
+  }
+  want_api="${API_URL:-${APISERVER:-}}"
+  [[ -n "$want_api" ]] || {
+    echo "ERROR: API_URL / APISERVER required to validate ${secret}" >&2
+    return 1
+  }
+
+  if ! oc get secret "$secret" -n "$ns" &>/dev/null; then
+    return 0
+  fi
+
+  got_api="$(cluster_secret_get api-url "$ns")"
+  got_installer="$(printf '%s' "$(cluster_secret_get installer "$ns")" | tr '[:upper:]' '[:lower:]')"
+  force="$(printf '%s' "${FORCE_CLUSTER_SECRET:-false}" | tr '[:upper:]' '[:lower:]')"
+
+  case "$got_installer" in
+    aws-ipi|aro|rosa|flexy)
+      echo "ERROR: secret ${secret} has installer=${got_installer} (provisioned leftover)." >&2
+      echo "  UI workflow requires an existing-cluster secret (installer=none / cluster-platforms)." >&2
+      if [[ "$force" == true || "$force" == yes || "$force" == 1 || "$force" == on ]]; then
+        echo "  FORCE_CLUSTER_SECRET=${FORCE_CLUSTER_SECRET} — deleting ${secret} for recreate..." >&2
+        oc delete secret "$secret" -n "$ns" --ignore-not-found
+        return 0
+      fi
+      echo "  Fix: oc delete secret ${secret} -n ${ns}" >&2
+      echo "    or: FORCE_CLUSTER_SECRET=true ENV_FILE=... ./scripts/run-ui-workflow.sh" >&2
+      return 1
+      ;;
+  esac
+
+  if [[ -n "$got_api" && "$got_api" != "$want_api" ]]; then
+    echo "ERROR: secret ${secret} api-url does not match env." >&2
+    echo "  secret: ${got_api}" >&2
+    echo "  env:    ${want_api}" >&2
+    if [[ "$force" == true || "$force" == yes || "$force" == 1 || "$force" == on ]]; then
+      echo "  FORCE_CLUSTER_SECRET=${FORCE_CLUSTER_SECRET} — deleting ${secret} for recreate..." >&2
+      oc delete secret "$secret" -n "$ns" --ignore-not-found
+      return 0
+    fi
+    echo "  Fix: oc delete secret ${secret} -n ${ns}" >&2
+    echo "    or: FORCE_CLUSTER_SECRET=true ENV_FILE=... ./scripts/run-ui-workflow.sh" >&2
+    return 1
+  fi
+
+  echo "  cluster secret ${secret}: api-url and installer match UI env"
+  return 0
 }
